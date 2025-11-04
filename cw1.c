@@ -19,7 +19,22 @@ Width: the width of the image.
 */
 void image2char(int image[], int Height, int Width)
 {
-    // TODO: your code here. Optional
+    const char shades[] = " .:+*#"; // Light to dark ASCII shades
+    const int num_shades = sizeof(shades) - 1;
+    
+    printf("\n"); // Start on new line
+    for (int i = 0; i < Height; i++) {
+        for (int j = 0; j < Width; j++) {
+            // Get pixel value (assumed 0-255) and map to shade
+            int pixel = image[i * Width + j];
+            int shade_idx = pixel * (num_shades - 1) / 255;
+            
+            // Print character twice for more square aspect ratio
+            printf("%c%c", shades[shade_idx], shades[shade_idx]);
+        }
+        printf("\n");
+    }
+    printf("\n");
 }
 
 
@@ -31,16 +46,44 @@ return: a matrix structure containing the matrix.
 Matrix read_matrix(char *filename)
 {
     FILE *f = fopen(filename, "rb");
-    // read int variables to the file.
+    if (!f) {
+        fprintf(stderr, "Error: Could not open file '%s'\n", filename);
+        exit(1);
+    }
+
+    // Read dimensions from file
     int numrow = getw(f);
     int numcol = getw(f);
-    Matrix M = {numrow, numcol, calloc(numrow * numcol, sizeof(int))};
+    
+    if (numrow <= 0 || numcol <= 0) {
+        fprintf(stderr, "Error: Invalid dimensions in file '%s': %dx%d\n", 
+                filename, numrow, numcol);
+        fclose(f);
+        exit(1);
+    }
 
-    for (int i = 0; i < M.numrow; i++)
-    {
-        for (int j = 0; j < M.numcol; j++)
-        {
-            M.elements[i*numcol + j] = getc(f);
+    // Allocate matrix with error checking
+    int *elements = calloc(numrow * numcol, sizeof(int));
+    if (!elements) {
+        fprintf(stderr, "Error: Failed to allocate memory for matrix\n");
+        fclose(f);
+        exit(1);
+    }
+
+    Matrix M = {numrow, numcol, elements};
+
+    // Read matrix elements
+    for (int i = 0; i < M.numrow; i++) {
+        for (int j = 0; j < M.numcol; j++) {
+            int c = getc(f);
+            if (c == EOF) {
+                fprintf(stderr, "Error: Unexpected end of file while reading '%s'\n", 
+                        filename);
+                free(elements);
+                fclose(f);
+                exit(1);
+            }
+            M.elements[i*numcol + j] = c;
         }
     }
 
@@ -125,7 +168,14 @@ int main(void) {
     Matrix beta;
     beta.numrow = Y.numrow;
     beta.numcol = 1;
-    beta.elements = (int*)calloc(beta.numrow, sizeof(int));
+    beta.elements = (int*)calloc(beta.numrow * beta.numcol, sizeof(int));
+    if (!beta.elements) {
+        fprintf(stderr, "Error: Failed to allocate memory for beta matrix\n");
+        free(X.elements);
+        free(Y.elements);
+        free(T.elements);
+        exit(1);
+    }
     
     for (int i = 0; i < Y.numrow; i++)
     {
@@ -143,7 +193,15 @@ int main(void) {
     Matrix w;
     w.numrow = X.numcol + 1;  // +1 for bias term
     w.numcol = 1;
-    w.elements = (int*)calloc(w.numrow, sizeof(int));
+    w.elements = (int*)calloc(w.numrow * w.numcol, sizeof(int));
+    if (!w.elements) {
+        fprintf(stderr, "Error: Failed to allocate memory for weight vector\n");
+        free(X.elements);
+        free(Y.elements);
+        free(T.elements);
+        free(beta.elements);
+        exit(1);
+    }
     
     // Step 3: Training loop - repeat 100 times
     printf("\nTraining perceptron...\n");
@@ -157,6 +215,15 @@ int main(void) {
             u.numrow = X.numcol + 1;
             u.numcol = 1;
             u.elements = (int*)malloc(u.numrow * sizeof(int));
+            if (!u.elements) {
+                fprintf(stderr, "Error: Failed to allocate memory for temporary vector\n");
+                free(X.elements);
+                free(Y.elements);
+                free(T.elements);
+                free(beta.elements);
+                free(w.elements);
+                exit(1);
+            }
             
             // First element is 1 (bias term)
             set_elem(u, 0, 0, 1);
