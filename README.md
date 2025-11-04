@@ -74,10 +74,3 @@ If you need to produce your own `.matrix` files, write the two ints first (machi
 - Use `float`/`double` weights and a learning rate for more flexible training.
 - Add a small unit-test harness that validates `read_matrix` with a generated file.
 
-## License
-MIT — feel free to reuse or modify.
-
----
-Saved in this folder as `README.md`. If you'd like, I can also:
-- Add sample `.matrix` generation code to create a small synthetic dataset.
-- Add an example of the actual program output to `README.md` (from the run we did earlier).
