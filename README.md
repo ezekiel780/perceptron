@@ -74,3 +74,8 @@ If you need to produce your own `.matrix` files, write the two ints first (machi
 - Use `float`/`double` weights and a learning rate for more flexible training.
 - Add a small unit-test harness that validates `read_matrix` with a generated file.
 
+## The standard perceptron rule is:
+The Beta Function refers to Weight not labels matrix
+If prediction is WRONG (y * (w·u) <= 0), UPDATE
+If prediction is CORRECT (y * (w·u) > 0), DO NOTHING.
+
